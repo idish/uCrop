@@ -18,6 +18,7 @@ import com.yalantis.ucrop.model.CropParameters;
 import com.yalantis.ucrop.model.ExifInfo;
 import com.yalantis.ucrop.model.ImageState;
 import com.yalantis.ucrop.util.BitmapLoadUtils;
+import com.yalantis.ucrop.util.CropBounds;
 import com.yalantis.ucrop.util.FileUtils;
 import com.yalantis.ucrop.util.ImageHeaderParser;
 
@@ -155,10 +156,18 @@ public class BitmapCropTask extends AsyncTask<Void, Void, Throwable> {
             mViewBitmap = rotatedBitmap;
         }
 
-        cropOffsetX = Math.round((mCropRect.left - mCurrentImageRect.left) / mCurrentScale);
-        cropOffsetY = Math.round((mCropRect.top - mCurrentImageRect.top) / mCurrentScale);
-        mCroppedImageWidth = Math.round(mCropRect.width() / mCurrentScale);
-        mCroppedImageHeight = Math.round(mCropRect.height() / mCurrentScale);
+        // Rounding the offset and the size separately can overshoot the bitmap by a pixel at its
+        // right or bottom edge; CropBounds trims that and explains anything larger.
+        CropBounds bounds = CropBounds.fit(
+                (mCropRect.left - mCurrentImageRect.left) / mCurrentScale,
+                (mCropRect.top - mCurrentImageRect.top) / mCurrentScale,
+                mCropRect.width() / mCurrentScale,
+                mCropRect.height() / mCurrentScale,
+                mViewBitmap.getWidth(), mViewBitmap.getHeight());
+        cropOffsetX = bounds.x;
+        cropOffsetY = bounds.y;
+        mCroppedImageWidth = bounds.width;
+        mCroppedImageHeight = bounds.height;
 
         boolean shouldCrop = shouldCrop(mCroppedImageWidth, mCroppedImageHeight);
         Log.i(TAG, "Should crop: " + shouldCrop);
